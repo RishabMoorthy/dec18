@@ -1,0 +1,593 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  WiX 3.14 Product definition for StubServer MSI installer.
+
+  Service lifecycle is managed entirely by WinSW via CustomActions.
+
+  Deferred CustomAction architecture:
+    MSI deferred actions run in an isolated elevated process that has
+    NO access to the session property bag. The only way to pass data
+    into a deferred action is through a paired "SetProperty" immediate
+    CustomAction that sets [CustomActionData] for it. WiX makes this
+    easy: a CustomAction whose Id matches the deferred action's Id with
+    a Value attribute sets CustomActionData automatically.
+
+    Each WinSW verb therefore has TWO CustomAction entries:
+      1. An immediate SetProperty action (Id = "<verb>") that writes
+         the full command line into CustomActionData for the deferred step.
+      2. A deferred Exec action (Id = "<verb>.Exec") that reads
+         [CustomActionData] and runs it.
+-->
+
+<?define ProductName    = "StubServer" ?>
+<?define ProductVersion = "1.0.0.0" ?>
+<?define Manufacturer   = "StubServer" ?>
+<?define UpgradeCode    = "E8F3A1B2-4C5D-6E7F-8A9B-0C1D2E3F4A5B" ?>
+
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+
+  <Product Id="*"
+           Name="$(var.ProductName)"
+           Version="$(var.ProductVersion)"
+           Manufacturer="$(var.Manufacturer)"
+           Language="1033"
+           UpgradeCode="$(var.UpgradeCode)">
+
+    <Package InstallerVersion="200"
+             Compressed="yes"
+             InstallScope="perMachine"
+             Description="Installs StubServer as a Windows Service"
+             Comments="StubServer Service Installer" />
+
+    <!-- Use WixUIExtension dialogs, but with our own UI sequence -->
+    <UIRef Id="WixUI_Common" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+
+    <!-- WixUI_InstallDir requires this to know which folder is user-selectable -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Upgrade / Existing Install Detection                      -->
+    <!-- ──────────────────────────────────────────────────────── -->
+    <Upgrade Id="$(var.UpgradeCode)">
+      <UpgradeVersion Minimum="0.0.0.0"
+                      Maximum="$(var.ProductVersion)"
+                      IncludeMinimum="yes"
+                      IncludeMaximum="yes"
+                      Property="PREVIOUSVERSIONFOUND" />
+      <UpgradeVersion Minimum="$(var.ProductVersion)"
+                      IncludeMinimum="no"
+                      OnlyDetect="yes"
+                      Property="NEWERVERSIONFOUND" />
+    </Upgrade>
+
+    <Condition Message="A newer version of [ProductName] is already installed. Please uninstall it first.">
+      NOT NEWERVERSIONFOUND
+    </Condition>
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Properties                                                 -->
+    <!-- ──────────────────────────────────────────────────────── -->
+
+    <Property Id="START_SERVICE" Value="1" Secure="yes" />
+
+    <!-- Needed because our custom UI uses WixUIValidatePath -->
+    <CustomActionRef Id="WixUIValidatePath" />
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- CustomActions: Immediate SetProperty pairs               -->
+    <!--                                                          -->
+    <!-- Each immediate action sets [CustomActionData] for its    -->
+    <!-- paired deferred .Exec action. The Value is the full      -->
+    <!-- command line: "[BINFOLDER]StubServer.exe verb"           -->
+    <!-- [BINFOLDER] is resolved at runtime (immediate            -->
+    <!-- actions DO have access to the property bag).             -->
+    <!-- ──────────────────────────────────────────────────────── -->
+
+    <!-- Passes the stop command line to WinSW_Stop.Exec -->
+    <CustomAction Id="WinSW_Stop"
+                  Property="WinSW_Stop.Exec"
+                  Value="&quot;[BINFOLDER]StubServer.exe&quot; stop"
+                  Execute="immediate" />
+
+    <!-- Passes the uninstall command line to WinSW_Uninstall.Exec -->
+    <CustomAction Id="WinSW_Uninstall"
+                  Property="WinSW_Uninstall.Exec"
+                  Value="&quot;[BINFOLDER]StubServer.exe&quot; uninstall"
+                  Execute="immediate" />
+
+    <!-- Passes the install command line to WinSW_Install.Exec -->
+    <CustomAction Id="WinSW_Install"
+                  Property="WinSW_Install.Exec"
+                  Value="&quot;[BINFOLDER]StubServer.exe&quot; install"
+                  Execute="immediate" />
+
+    <!-- Passes the start command line to WinSW_Start.Exec -->
+    <CustomAction Id="WinSW_Start"
+                  Property="WinSW_Start.Exec"
+                  Value="&quot;[BINFOLDER]StubServer.exe&quot; start"
+                  Execute="immediate" />
+
+
+
+    <!--- NodeFECustomAction-->
+    <CustomAction Id="NodeFEWinSW_Stop"
+                      Property="NodeFEWinSW_Stop.Exec"
+                      Value="&quot;[BINFOLDER]NodeFEStubServer.exe&quot; stop"
+                      Execute="immediate" />
+
+        <!-- Passes the uninstall command line to WinSW_Uninstall.Exec -->
+        <CustomAction Id="NodeFEWinSW_Uninstall"
+                      Property="NodeFEWinSW_Uninstall.Exec"
+                      Value="&quot;[BINFOLDER]NodeFEStubServer.exe&quot; uninstall"
+                      Execute="immediate" />
+
+        <!-- Passes the install command line to WinSW_Install.Exec -->
+        <CustomAction Id="NodeFEWinSW_Install"
+                      Property="NodeFEWinSW_Install.Exec"
+                      Value="&quot;[BINFOLDER]NodeFEStubServer.exe&quot; install"
+                      Execute="immediate" />
+
+        <!-- Passes the start command line to WinSW_Start.Exec -->
+        <CustomAction Id="NodeFEWinSW_Start"
+                      Property="NodeFEWinSW_Start.Exec"
+                      Value="&quot;[BINFOLDER]NodeFEStubServer.exe&quot; start"
+                      Execute="immediate" />
+
+  <!-- NOde BE-->
+           <CustomAction Id="NodeBEWinSW_Stop"
+                        Property="NodeBEWinSW_Stop.Exec"
+                        Value="&quot;[BINFOLDER]NodeBEStubServer.exe&quot; stop"
+                        Execute="immediate" />
+
+          <!-- Passes the uninstall command line to WinSW_Uninstall.Exec -->
+          <CustomAction Id="NodeBEWinSW_Uninstall"
+                        Property="NodeBEWinSW_Uninstall.Exec"
+                        Value="&quot;[BINFOLDER]NodeBEStubServer.exe&quot; uninstall"
+                        Execute="immediate" />
+
+          <!-- Passes the install command line to WinSW_Install.Exec -->
+          <CustomAction Id="NodeBEWinSW_Install"
+                        Property="NodeBEWinSW_Install.Exec"
+                        Value="&quot;[BINFOLDER]NodeBEStubServer.exe&quot; install"
+                        Execute="immediate" />
+
+          <!-- Passes the start command line to WinSW_Start.Exec -->
+          <CustomAction Id="NodeBEWinSW_Start"
+                        Property="NodeBEWinSW_Start.Exec"
+                        Value="&quot;[BINFOLDER]NodeBEStubServer.exe&quot; start"
+                        Execute="immediate" />
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- CustomActions: Deferred Exec actions                     -->
+    <!--                                                          -->
+    <!-- These read [CustomActionData] (set by the paired         -->
+    <!-- immediate action above) and execute it elevated.         -->
+    <!-- Return="ignore" on stop/uninstall: a missing or          -->
+    <!-- already-stopped service must not abort the operation.    -->
+    <!-- ──────────────────────────────────────────────────────── -->
+
+    <CustomAction Id="WinSW_Stop.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="WinSW_Uninstall.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="WinSW_Install.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <CustomAction Id="WinSW_Start.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+
+    <!---Node FE CustomAction -->
+
+    <CustomAction Id="NodeFEWinSW_Stop.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="NodeFEWinSW_Uninstall.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="NodeFEWinSW_Install.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <CustomAction Id="NodeFEWinSW_Start.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <!---Node BE CustomAction -->
+
+    <CustomAction Id="NodeBEWinSW_Stop.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="NodeBEWinSW_Uninstall.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="ignore" />
+
+    <CustomAction Id="NodeBEWinSW_Install.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+    <CustomAction Id="NodeBEWinSW_Start.Exec"
+                  BinaryKey="WixCA"
+                  DllEntry="CAQuietExec"
+                  Execute="deferred"
+                  Impersonate="no"
+                  Return="check" />
+
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Execute Sequence                                         -->
+    <!--                                                          -->
+    <!-- Each verb needs two entries in the sequence:             -->
+    <!--   1. The immediate SetProperty action (no condition      -->
+    <!--      needed — runs fast and is harmless if the .Exec     -->
+    <!--      is skipped by its own condition).                   -->
+    <!--   2. The deferred .Exec action with its condition.       -->
+    <!-- ──────────────────────────────────────────────────────── -->
+    <InstallExecuteSequence>
+
+      <!-- UNINSTALL / UPGRADE: set + run stop before uninstall -->
+      <Custom Action="WinSW_Stop"      Before="WinSW_Stop.Exec">1</Custom>
+      <Custom Action="WinSW_Stop.Exec" Before="WinSW_Uninstall">
+        Installed AND (REMOVE="ALL" OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+      <!-- UNINSTALL / UPGRADE: set + run stop before uninstall -->
+      <Custom Action="NodeFEWinSW_Stop"      Before="NodeFEWinSW_Stop.Exec">1</Custom>
+      <Custom Action="NodeFEWinSW_Stop.Exec" Before="NodeFEWinSW_Uninstall">
+        Installed AND (REMOVE="ALL" OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+        <!-- UNINSTALL / UPGRADE: set + run stop before uninstall -->
+      <Custom Action="NodeBEWinSW_Stop"      Before="NodeBEWinSW_Stop.Exec">1</Custom>
+      <Custom Action="NodeBEWinSW_Stop.Exec" Before="NodeBEWinSW_Uninstall">
+        Installed AND (REMOVE="ALL" OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+
+
+      <!-- UNINSTALL / UPGRADE: set + run uninstall before RemoveFiles -->
+      <Custom Action="WinSW_Uninstall"      Before="WinSW_Uninstall.Exec">1</Custom>
+      <Custom Action="WinSW_Uninstall.Exec" Before="RemoveFiles">
+        Installed AND (REMOVE="ALL" OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+
+      <!-- UNINSTALL / UPGRADE: set + run uninstall before RemoveFiles -->
+      <Custom Action="NodeFEWinSW_Uninstall"      Before="NodeFEWinSW_Uninstall.Exec">1</Custom>
+      <Custom Action="NodeFEWinSW_Uninstall.Exec" Before="RemoveFiles">
+        Installed AND (REMOVE="ALL" OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+      <!-- UNINSTALL / UPGRADE: set + run uninstall before RemoveFiles -->
+      <Custom Action="NodeBEWinSW_Uninstall"      Before="NodeBEWinSW_Uninstall.Exec">1</Custom>
+      <Custom Action="NodeBEWinSW_Uninstall.Exec" Before="RemoveFiles">
+        Installed AND (REMOVE="ALL" OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+
+      <!-- INSTALL / UPGRADE: set + run install after InstallFiles -->
+      <Custom Action="WinSW_Install"      After="InstallFiles">1</Custom>
+      <Custom Action="WinSW_Install.Exec" After="WinSW_Install">
+        NOT Installed OR UPGRADINGPRODUCTCODE
+      </Custom>
+
+
+      <!-- INSTALL / UPGRADE: set + run install after InstallFiles -->
+      <Custom Action="NodeFEWinSW_Install"      After="InstallFiles">1</Custom>
+      <Custom Action="NodeFEWinSW_Install.Exec" After="NodeFEWinSW_Install">
+        NOT Installed OR UPGRADINGPRODUCTCODE
+      </Custom>
+
+      <!-- INSTALL / UPGRADE: set + run install after InstallFiles -->
+      <Custom Action="NodeBEWinSW_Install"      After="InstallFiles">1</Custom>
+      <Custom Action="NodeBEWinSW_Install.Exec" After="NodeBEWinSW_Install">
+        NOT Installed OR UPGRADINGPRODUCTCODE
+      </Custom>
+
+
+      <!-- INSTALL / UPGRADE: set + run start after install (checkbox) -->
+      <Custom Action="WinSW_Start"      After="WinSW_Install.Exec">1</Custom>
+      <Custom Action="WinSW_Start.Exec" After="WinSW_Start">
+        START_SERVICE = 1 AND (NOT Installed OR UPGRADINGPRODUCTCODE)
+      </Custom>
+
+        <!-- INSTALL / UPGRADE: set + run start after install (checkbox) -->
+       <Custom Action="NodeFEWinSW_Start"      After="NodeFEWinSW_Install.Exec">1</Custom>
+       <Custom Action="NodeFEWinSW_Start.Exec" After="NodeFEWinSW_Start">
+         START_SERVICE = 1 AND (NOT Installed OR UPGRADINGPRODUCTCODE)
+       </Custom>
+
+        <!-- INSTALL / UPGRADE: set + run start after install (checkbox) -->
+       <Custom Action="NodeBEWinSW_Start"      After="NodeBEWinSW_Install.Exec">1</Custom>
+       <Custom Action="NodeBEWinSW_Start.Exec" After="NodeBEWinSW_Start">
+         START_SERVICE = 1 AND (NOT Installed OR UPGRADINGPRODUCTCODE)
+       </Custom>
+
+
+      <RemoveExistingProducts After="InstallInitialize" />
+
+    </InstallExecuteSequence>
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Directory Structure                                      -->
+    <!-- ──────────────────────────────────────────────────────── -->
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="StubServer">
+          <Directory Id="BINFOLDER" Name="bin">
+            <Directory Id="JREFOLDER" Name="jre" />
+          </Directory>
+          <Directory Id="LIBFOLDER" Name="lib" />
+          <Directory Id="CUSTOMJARFOLDER" Name="customJar" />
+          <Directory Id="LOGSFOLDER" Name="logs" />
+        </Directory>
+      </Directory>
+    </Directory>
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Component Group: Application Files                         -->
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- All runtime binaries and service definitions now install -->
+    <!-- into BINFOLDER so the product root stays clean.         -->
+    <ComponentGroup Id="ProductComponents" Directory="BINFOLDER">
+
+      <Component Id="WinSWExe" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1001">
+        <File Id="StubServerExe"
+              Source="staging\StubServer.exe"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="WinSWConfig" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1002">
+        <File Id="StubServerXml"
+              Source="staging\StubServer.xml"
+              KeyPath="yes" />
+      </Component>
+
+
+      <Component Id="NodeFEWinSWExe" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1003">
+        <File Id="NodeFEStubServerExe"
+              Source="staging\NodeFEStubServer.exe"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="NodeFEWinSWConfig" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1004">
+        <File Id="NodeFEStubServerXml"
+              Source="staging\NodeFEStubServer.xml"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="NodeBEWinSWExe" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1005">
+        <File Id="NodeBEStubServerExe"
+              Source="staging\NodeBEStubServer.exe"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="NodeBEWinSWConfig" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1006">
+        <File Id="NodeBEStubServerXml"
+              Source="staging\NodeBEStubServer.xml"
+              KeyPath="yes" />
+      </Component>
+
+
+
+      <Component Id="NodeFrontend" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1007">
+              <File Id="NodeFrontend"
+                    Source="staging\nodefrontend.exe"
+                    KeyPath="yes" />
+      </Component>
+
+     <!--  <Component Id="NodeBackend" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1008">
+              <File Id="NodeBackend"
+                    Source="staging\nodebackend.exe"
+                    KeyPath="yes" />
+      </Component> -->
+
+
+      <Component Id="StartBatFile" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1011">
+        <File Id="StartBat"
+              Source="staging\start.bat"
+              KeyPath="yes" />
+      </Component>
+
+      <Component Id="StopBatFile" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1010">
+        <File Id="StopBat"
+              Source="staging\stop.bat"
+              KeyPath="yes" />
+      </Component>
+
+
+
+       <Component Id="NodeBackend" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1008">
+                    <File Id="NodeBackend"
+                          Source="staging\stubserverAuth-backend-1.0.0.jar"
+                          KeyPath="yes" />
+            </Component>
+
+      <Component Id="AppJar" Guid="C4A1F0D2-19B7-4C69-9D2F-1A8F4E0B1009">
+        <File Id="StubServerJar"
+              Source="staging\StubServer-1.0-SNAPSHOT.jar"
+              KeyPath="yes" />
+      </Component>
+
+    </ComponentGroup>
+
+    <DirectoryRef Id="LIBFOLDER">
+         <Component Id="LibFile1" Guid="E3D4E5F6-A7B8-9012-CDEF-123456789011">
+            <File Id="ExecutorGroovy" Source="..\customJar\Executor.groovy" KeyPath="yes" />
+         </Component>
+    </DirectoryRef>
+
+    <!-- Always create the customJar folder; its files come from CustomJar.wxs. -->
+    <DirectoryRef Id="CUSTOMJARFOLDER">
+      <Component Id="CustomJarFolder" Guid="5B7C1E42-9D3A-4F86-B2E1-7A4C0D9E3F11" KeyPath="yes">
+        <CreateFolder />
+      </Component>
+    </DirectoryRef>
+
+    <!-- Create the logs folder at install time. Runtime-generated -->
+    <!-- log files should be written here by the service/app config. -->
+    <DirectoryRef Id="LOGSFOLDER">
+      <Component Id="LogsFolder" Guid="8D9E2B31-7A6D-4F65-9A18-2C7E5B0D2001" KeyPath="yes">
+        <CreateFolder />
+      </Component>
+    </DirectoryRef>
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Feature                                                  -->
+    <!-- ──────────────────────────────────────────────────────── -->
+    <Feature Id="Complete" Title="Stub Server" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+      <ComponentRef Id="LibFile1" />
+      <ComponentRef Id="LogsFolder" />
+      <ComponentGroupRef Id="LibJars" />
+      <ComponentRef Id="CustomJarFolder" />
+      <ComponentGroupRef Id="CustomJarFiles" />
+      <ComponentGroupRef Id="JreFiles" />
+    </Feature>
+
+    <!-- ──────────────────────────────────────────────────────── -->
+    <!-- Custom Dialog: Start Service Checkbox                      -->
+    <!-- ──────────────────────────────────────────────────────── -->
+    <UI Id="StubServerUI_InstallDir">
+
+      <!-- Copy of WixUI_InstallDir wiring (from WixUIExtension source),
+           with a new dialog inserted after InstallDirDlg. -->
+      <!-- (The official way to insert a dialog is to copy/modify the Publish chain.) -->
+
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title"  FaceName="Tahoma" Size="9" Bold="yes" />
+
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <Property Id="WixUI_Mode" Value="InstallDir" />
+
+      <!-- Dialogs referenced by this chain -->
+      <DialogRef Id="BrowseDlg" />
+      <DialogRef Id="DiskCostDlg" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+
+      <!-- Our custom dialog -->
+      <Dialog Id="StartServiceDlg" Width="370" Height="270" Title="[ProductName] Setup">
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="340" Height="20"
+                 Transparent="yes" NoPrefix="yes"
+                 Text="Service Options" />
+
+        <Control Id="Description" Type="Text" X="15" Y="28" Width="340" Height="30"
+                 Transparent="yes" NoPrefix="yes"
+                 Text="Choose whether to start the StubServer Windows service after installation." />
+
+        <Control Id="StartServiceCheckbox" Type="CheckBox"
+                 X="20" Y="70" Width="330" Height="18"
+                 Property="START_SERVICE"
+                 CheckBoxValue="1"
+                 Text="Start StubServer Service after installation" />
+
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Text="&amp;Back">
+          <Publish Event="NewDialog" Value="InstallDirDlg">1</Publish>
+        </Control>
+
+        <Control Id="Next" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Text="&amp;Next">
+          <Publish Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+        </Control>
+
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Cancel="yes" Text="Cancel">
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
+        </Control>
+      </Dialog>
+
+      <!-- Path browse validation (same as WixUI_InstallDir) -->
+      <Publish Dialog="BrowseDlg" Control="OK" Event="DoAction" Value="WixUIValidatePath" Order="3">1</Publish>
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SpawnDialog" Value="InvalidDirDlg" Order="4"><![CDATA[WIXUI_INSTALLDIR_VALID<>"1"]]></Publish>
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999">1</Publish>
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg">NOT Installed</Publish>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg">Installed AND PATCH</Publish>
+
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="DoAction" Value="WixUIValidatePath" Order="2">NOT WIXUI_DONTVALIDATEPATH</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="SpawnDialog" Value="InvalidDirDlg" Order="3"><![CDATA[NOT WIXUI_DONTVALIDATEPATH AND WIXUI_INSTALLDIR_VALID<>"1"]]></Publish>
+
+      <!-- HERE is the key change: go to StartServiceDlg instead of VerifyReadyDlg -->
+      <Publish Dialog="InstallDirDlg" Control="Next" Event="NewDialog" Value="StartServiceDlg" Order="4">
+        WIXUI_DONTVALIDATEPATH OR WIXUI_INSTALLDIR_VALID="1"
+      </Publish>
+
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+      <Publish Dialog="InstallDirDlg" Control="ChangeFolder" Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
+
+      <!-- Back from VerifyReady should go to StartServiceDlg for fresh install -->
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="StartServiceDlg" Order="1">NOT Installed</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">Installed AND NOT PATCH</Publish>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2">Installed AND PATCH</Publish>
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
+
+      <!-- Keep Modify disabled -->
+      <Property Id="ARPNOMODIFY" Value="1" />
+
+    </UI>
+
+    <!-- Tell MSI to use our UI (instead of the built-in WixUI_InstallDir one) -->
+    <Property Id="WIXUI_DIALOG" Value="StubServerUI_InstallDir" />
+
+  </Product>
+</Wix>
